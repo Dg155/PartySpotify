@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Add a song</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head><body><main>
+  <h1>What should play next?</h1>
+  <p id="sub">Search for a song and tap Add.</p>
+  <label for="q" class="sr" style="position:absolute;left:-9999px">Search songs</label>
+  <input id="q" class="search" type="search" placeholder="Song or artist" autocomplete="off" enterkeyhint="search">
+  <ul class="list" id="results"></ul>
+</main>
+<div id="toast" class="toast" hidden role="status"></div>
+<script>
+const id = location.pathname.split('/').pop();
+const $ = s => document.getElementById(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let guestId = null;
+try { guestId = localStorage.getItem('guestId'); if(!guestId){ guestId = crypto.randomUUID(); localStorage.setItem('guestId', guestId); } } catch { guestId = Math.random().toString(36).slice(2); }
+
+let tracks = [], timer, toastTimer;
+function toast(msg, bad){
+  const t = $('toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' bad' : ''); t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 3500);
+}
+
+async function search(){
+  const q = $('q').value.trim();
+  if(!q){ $('results').innerHTML = ''; return; }
+  try{
+    const r = await fetch(`/api/party/${id}/search?q=${encodeURIComponent(q)}`);
+    const d = await r.json();
+    if(!r.ok) return toast(d.error, true);
+    tracks = d.tracks;
+    $('results').innerHTML = tracks.length ? tracks.map((t,i) => `
+      <li>
+        ${t.image ? `<img src="${esc(t.image)}" alt="" width="48" height="48">` : '<img alt="" width="48" height="48">'}
+        <span class="meta"><b>${esc(t.name)}</b><span>${esc(t.artists)}</span></span>
+        <button class="add" data-i="${i}" aria-label="Add ${esc(t.name)} to the queue">Add</button>
+      </li>`).join('') : '<li><span class="meta"><span>No songs found. Try different words.</span></span></li>';
+  }catch{ toast('Could not search. Check your connection.', true); }
+}
+
+$('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(search, 350); });
+
+$('results').addEventListener('click', async e => {
+  const btn = e.target.closest('.add'); if(!btn) return;
+  const t = tracks[btn.dataset.i]; btn.disabled = true;
+  try{
+    const r = await fetch(`/api/party/${id}/queue`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ uri:t.uri, name:t.name, artists:t.artists, guestId })
+    });
+    const d = await r.json();
+    if(r.ok){ btn.textContent = 'Added'; toast(`Added "${t.name}" to the queue`); }
+    else { btn.disabled = false; toast(d.error, true); }
+  }catch{ btn.disabled = false; toast('Could not add that song. Try again.', true); }
+});
+</script>
+</body></html>

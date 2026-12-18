@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Party Queue</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head><body><main>
+  <h1>Let your guests pick the music.</h1>
+  <p>Connect your Spotify account, put the QR code on a screen, and anyone at the party can scan it and add songs to your queue. No sign-up for guests.</p>
+  <div id="err" class="err" hidden>Spotify login didn't work. Try again.</div>
+  <a class="btn" href="/login">Connect Spotify</a>
+  <p style="margin-top:22px;font-size:.9rem">You need Spotify Premium to use the queue. Open Spotify on a phone or computer and start any song before guests join.</p>
+</main>
+<script>if(new URLSearchParams(location.search).get('error'))document.getElementById('err').hidden=false;</script>
+</body></html>

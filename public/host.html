@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Party Queue: host</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head><body><main>
+  <h1>Scan to add songs</h1>
+  <div id="err" class="err" hidden></div>
+  <div class="qr"><img id="qr" alt="QR code that opens the song picker" width="380" height="380"></div>
+  <p class="url" id="url"></p>
+  <div class="now" id="now" hidden><b id="nowName"></b><span id="nowArtists"></span></div>
+  <h2>Added by guests</h2>
+  <ul class="list" id="recent"><li><span class="meta"><span>Nothing yet. The first song will show up here.</span></span></li></ul>
+  <p style="margin-top:24px"><a class="btn small" href="/login">Start a new party</a></p>
+</main>
+<script>
+const id = location.pathname.split('/').pop();
+const $ = s => document.getElementById(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function info(){
+  const r = await fetch(`/api/party/${id}/info`);
+  const d = await r.json();
+  if(!r.ok){ $('err').textContent = d.error; $('err').hidden = false; return; }
+  $('qr').src = d.qr; $('url').textContent = d.joinUrl;
+  if(d.recent.length) $('recent').innerHTML = d.recent.map(t => `<li><span class="meta"><b>${esc(t.name)}</b><span>${esc(t.artists)}</span></span></li>`).join('');
+}
+async function now(){
+  try{
+    const d = await (await fetch(`/api/party/${id}/now`)).json();
+    $('now').hidden = !d.playing;
+    if(d.playing){ $('nowName').textContent = d.playing.name; $('nowArtists').textContent = d.playing.artists; }
+  }catch{}
+}
+info(); now();
+setInterval(info, 8000); setInterval(now, 8000);
+</script>
+</body></html>
