@@ -1,40 +1,113 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Party Queue: host</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="/logo.png">
 <link rel="stylesheet" href="/style.css">
-</head><body><main>
-  <h1>Scan to add songs</h1>
-  <div id="err" class="err" hidden></div>
-  <div class="qr"><img id="qr" alt="QR code that opens the song picker" width="380" height="380"></div>
-  <p class="url" id="url"></p>
-  <div class="now" id="now" hidden><b id="nowName"></b><span id="nowArtists"></span></div>
-  <h2>Added by guests</h2>
-  <ul class="list" id="recent"><li><span class="meta"><span>Nothing yet. The first song will show up here.</span></span></li></ul>
-  <p style="margin-top:24px"><a class="btn small" href="/login">Start a new party</a></p>
+<title>ALINA BIRTHDAY / SWEETSMAS SPOTIFY QUEUE</title>
+</head><body>
+<!-- ============ PRELOADER ============ -->
+<div id="preloader">
+    <div class="preloader-inner">
+        <svg class="hex-svg" viewBox="0 0 200 200" aria-hidden="true">
+            <line class="hex-line p1" x1="181.4" y1="53"  x2="100"   y2="6"   pathLength="1"/>
+            <line class="hex-line p1" x1="18.6"  y1="147" x2="100"   y2="194" pathLength="1"/>
+            <line class="hex-line p2" x1="100"   y1="6"   x2="18.6"  y2="53"  pathLength="1"/>
+            <line class="hex-line p2" x1="100"   y1="194" x2="181.4" y2="147" pathLength="1"/>
+            <line class="hex-line p3" x1="18.6"  y1="53"  x2="18.6"  y2="147" pathLength="1"/>
+            <line class="hex-line p3" x1="181.4" y1="147" x2="181.4" y2="53"  pathLength="1"/>
+        </svg>
+        <img class="hex-logo" src="/logo.png" alt="Daniel Boghossian logo">
+    </div>
+</div>
+<header>
+  <a class="brand" href="/">
+    <img class="brand-logo" src="/logo.png" alt="">
+    <h1>ALINA BIRTHDAY / SWEETSMAS SPOTIFY QUEUE</h1>
+  </a>
+  <nav>
+    <span class="nav-step">Connect</span>
+    <span class="nav-step active">Share</span>
+    <span class="nav-step">Queue</span>
+    <span class="nav-chip"><span class="live-dot"></span>Live</span>
+  </nav>
+</header>
+<main class="page">
+  <div class="reveal reveal-up">
+    <h2 class="section-title">SCAN TO ADD SONGS</h2>
+  </div>
+  <div id="err" class="notice" hidden></div>
+  <div class="host-grid">
+    <section class="panel qr-panel center reveal reveal-left delay-1">
+      <button class="qr-frame" id="qr-btn" aria-label="Enlarge QR code"><img id="qr" alt="QR code that opens the song picker" width="340" height="340"></button>
+      <p class="room-url" id="url"></p>
+      <div class="row" style="justify-content:center">
+        <button class="btn small solid" id="copy">Copy link</button>
+        <button class="btn small ghost" id="logout" style="display:none">Log out</button>
+      </div>
+    </section>
+    <div class="reveal reveal-right delay-2">
+      <section class="panel" style="margin-bottom:28px">
+        <h2>Now playing</h2>
+        <p class="panel-sub">On your Spotify</p>
+        <p class="now-name" id="nowName">Nothing playing</p>
+        <p class="muted" id="nowArtists" style="margin:0">Start a song in Spotify so guests can queue onto it.</p>
+      </section>
+      <section class="panel">
+        <h2>Up next</h2>
+        <p class="panel-sub">Oldest first, in play order</p>
+        <ul class="track-list" id="recent"></ul>
+        <div class="empty" id="empty">Nothing queued by guests yet. Songs show up here in the order they'll play.</div>
+      </section>
+    </div>
+  </div>
 </main>
+<div id="lightbox" role="dialog" aria-label="QR code"><button id="lightbox-close" aria-label="Close">&times;</button><div class="qr-big"><img id="qr-big" alt="Large QR code"></div></div>
+<footer>
+  <div class="footer-nav"><a href="/">Home</a><a href="/login">Start a new party</a></div>
+  <p class="footer-copy">&copy; 2026 Daniel Boghossian</p>
+</footer>
+<script src="/app.js"></script>
 <script>
 const id = location.pathname.split('/').pop();
 const $ = s => document.getElementById(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let joinUrl = '';
 
 async function info(){
-  const r = await fetch(`/api/party/${id}/info`);
-  const d = await r.json();
-  if(!r.ok){ $('err').textContent = d.error; $('err').hidden = false; return; }
-  $('qr').src = d.qr; $('url').textContent = d.joinUrl;
-  if(d.recent.length) $('recent').innerHTML = d.recent.map(t => `<li><span class="meta"><b>${esc(t.name)}</b><span>${esc(t.artists)}</span></span></li>`).join('');
+  try{
+    const r = await fetch('/api/party/'+id+'/info'); const d = await r.json();
+    if(!r.ok){ $('err').textContent = d.error; $('err').hidden = false; return; }
+    joinUrl = d.joinUrl; $('qr').src = d.qr; $('qr-big').src = d.qr; $('url').textContent = d.joinUrl;
+    $('empty').hidden = d.recent.length > 0;
+    $('logout').style.display = d.isHost ? '' : 'none';
+    $('recent').innerHTML = d.recent.map(t => '<li class="track"><span class="track-meta"><span class="track-title">'+esc(t.name)+'</span><span class="track-artist">'+esc(t.artists)+'</span></span></li>').join('');
+  }catch{}
 }
 async function now(){
   try{
-    const d = await (await fetch(`/api/party/${id}/now`)).json();
-    $('now').hidden = !d.playing;
+    const d = await (await fetch('/api/party/'+id+'/now')).json();
     if(d.playing){ $('nowName').textContent = d.playing.name; $('nowArtists').textContent = d.playing.artists; }
+    else { $('nowName').textContent = 'Nothing playing'; $('nowArtists').textContent = 'Start a song in Spotify so guests can queue onto it.'; }
   }catch{}
 }
-info(); now();
-setInterval(info, 8000); setInterval(now, 8000);
+info(); now(); setInterval(info, 8000); setInterval(now, 8000);
+
+$('copy').addEventListener('click', async () => {
+  try{ await navigator.clipboard.writeText(joinUrl); $('copy').textContent = 'Copied'; }
+  catch{ $('copy').textContent = 'Copy failed'; }
+  setTimeout(() => $('copy').textContent = 'Copy link', 1800);
+});
+$('logout').addEventListener('click', async () => {
+  if(!confirm('Log out of Spotify? The QR code will stop working for guests.')) return;
+  try{
+    const r = await fetch('/api/party/'+id+'/logout', { method:'POST' });
+    if(r.ok) location.href = '/';
+    else { const d = await r.json(); $('err').textContent = d.error; $('err').hidden = false; }
+  }catch{ $('err').textContent = 'Could not log out. Try again.'; $('err').hidden = false; }
+});
+const lb = $('lightbox');
+$('qr-btn').addEventListener('click', () => lb.classList.add('active'));
+lb.addEventListener('click', e => { if(e.target === lb || e.target.id === 'lightbox-close') lb.classList.remove('active'); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape') lb.classList.remove('active'); });
 </script>
 </body></html>

@@ -28,3 +28,6 @@ Phones can't reach `127.0.0.1`. Pick one:
 - Open Spotify on a device and **start a song** before guests join, otherwise Spotify has no active device to queue onto.
 - Parties live in server memory. If the server restarts, click Connect Spotify again for a fresh QR code.
 - Change `GUEST_COOLDOWN_SECONDS` in `.env` to control how often each guest can add a song.
+
+## Logo and intro animation
+The loading animation and header use `public/logo.png`. Only the host pages (`index.html`, `host.html`) show the intro animation; the guest page (`guest.html`) skips it so guests get straight to searching.

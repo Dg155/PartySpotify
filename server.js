@@ -61,13 +61,23 @@ function getParty(req, res) {
   return party;
 }
 
+function cookie(req, name) {
+  const found = (req.headers.cookie || '').split(';').map(c => c.trim()).find(c => c.startsWith(name + '='));
+  return found ? decodeURIComponent(found.slice(name.length + 1)) : null;
+}
+function isHost(req, id, party) {
+  const c = cookie(req, `pq_host_${id}`);
+  return !!c && c.length === party.hostKey.length &&
+    crypto.timingSafeEqual(Buffer.from(c), Buffer.from(party.hostKey));
+}
+
 // ---- Host login ----
 app.get('/login', (req, res) => {
   const state = crypto.randomBytes(16).toString('hex');
   pendingStates.add(state);
   const url = new URL('https://accounts.spotify.com/authorize');
   url.search = new URLSearchParams({
-    response_type: 'code', client_id: CLIENT_ID, scope: SCOPES, redirect_uri: REDIRECT_URI, state,
+    response_type: 'code', client_id: CLIENT_ID, scope: SCOPES, redirect_uri: REDIRECT_URI, state, show_dialog: 'true',
   });
   res.redirect(url.toString());
 });
@@ -81,10 +91,13 @@ app.get('/callback', async (req, res) => {
       headers: { Authorization: `Bearer ${t.access_token}` },
     })).json();
     const id = crypto.randomBytes(5).toString('hex');
+    const hostKey = crypto.randomBytes(16).toString('hex');
     parties.set(id, {
       token: t.access_token, refreshToken: t.refresh_token, expiresAt: Date.now() + t.expires_in * 1000,
-      hostName: me.display_name || 'the host', cooldowns: new Map(), recent: [],
+      hostName: me.display_name || 'the host', cooldowns: new Map(), recent: [], hostKey,
     });
+    res.setHeader('Set-Cookie', `pq_host_${id}=${hostKey}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400` +
+      (BASE_URL.startsWith('https') ? '; Secure' : ''));
     res.redirect(`/host/${id}`);
   } catch (e) {
     console.error(e);
@@ -101,7 +114,7 @@ app.get('/api/party/:id/info', async (req, res) => {
   const party = getParty(req, res); if (!party) return;
   const joinUrl = `${BASE_URL}/join/${req.params.id}`;
   const qr = await QRCode.toDataURL(joinUrl, { margin: 1, width: 600, color: { dark: '#20143a', light: '#ffffff' } });
-  res.json({ hostName: party.hostName, joinUrl, qr, recent: party.recent.slice(0, 15) });
+  res.json({ hostName: party.hostName, joinUrl, qr, recent: party.recent.map(({ name, artists }) => ({ name, artists })), isHost: isHost(req, req.params.id, party) });
 });
 
 app.get('/api/party/:id/now', async (req, res) => {
@@ -111,6 +124,8 @@ app.get('/api/party/:id/now', async (req, res) => {
     if (r.status !== 200) return res.json({ playing: null });
     const d = await r.json();
     if (!d.item) return res.json({ playing: null });
+    const i = party.recent.findIndex(t => t.uri === d.item.uri);
+    if (i !== -1) party.recent.splice(0, i + 1);
     res.json({ playing: { name: d.item.name, artists: d.item.artists.map(a => a.name).join(', ') } });
   } catch { res.json({ playing: null }); }
 });
@@ -147,10 +162,18 @@ app.post('/api/party/:id/queue', async (req, res) => {
     if (r.status === 403) return res.status(403).json({ error: 'Spotify Premium is required on the host account to use the queue.' });
     if (!r.ok) return res.status(502).json({ error: 'Spotify rejected that. Try again.' });
     party.cooldowns.set(key, Date.now());
-    party.recent.unshift({ name: String(name || '').slice(0, 100), artists: String(artists || '').slice(0, 100) });
-    party.recent.length = Math.min(party.recent.length, 50);
+    party.recent.push({ uri, name: String(name || '').slice(0, 100), artists: String(artists || '').slice(0, 100) });
+    if (party.recent.length > 50) party.recent.shift();
     res.json({ ok: true });
   } catch { res.status(502).json({ error: 'Could not reach Spotify. Try again.' }); }
+});
+
+app.post('/api/party/:id/logout', (req, res) => {
+  const party = getParty(req, res); if (!party) return;
+  if (!isHost(req, req.params.id, party)) return res.status(403).json({ error: 'Only the host can log out.' });
+  parties.delete(req.params.id);
+  res.setHeader('Set-Cookie', `pq_host_${req.params.id}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+  res.json({ ok: true });
 });
 
 app.listen(PORT, () => console.log(`Party Queue running at ${BASE_URL}`));

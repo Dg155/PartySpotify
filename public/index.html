@@ -1,16 +1,57 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Party Queue</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="/logo.png">
 <link rel="stylesheet" href="/style.css">
-</head><body><main>
-  <h1>Let your guests pick the music.</h1>
-  <p>Connect your Spotify account, put the QR code on a screen, and anyone at the party can scan it and add songs to your queue. No sign-up for guests.</p>
-  <div id="err" class="err" hidden>Spotify login didn't work. Try again.</div>
-  <a class="btn" href="/login">Connect Spotify</a>
-  <p style="margin-top:22px;font-size:.9rem">You need Spotify Premium to use the queue. Open Spotify on a phone or computer and start any song before guests join.</p>
+<title>ALINA BIRTHDAY / SWEETSMAS SPOTIFY QUEUE</title>
+</head><body>
+<!-- ============ PRELOADER ============ -->
+<div id="preloader">
+    <div class="preloader-inner">
+        <svg class="hex-svg" viewBox="0 0 200 200" aria-hidden="true">
+            <line class="hex-line p1" x1="181.4" y1="53"  x2="100"   y2="6"   pathLength="1"/>
+            <line class="hex-line p1" x1="18.6"  y1="147" x2="100"   y2="194" pathLength="1"/>
+            <line class="hex-line p2" x1="100"   y1="6"   x2="18.6"  y2="53"  pathLength="1"/>
+            <line class="hex-line p2" x1="100"   y1="194" x2="181.4" y2="147" pathLength="1"/>
+            <line class="hex-line p3" x1="18.6"  y1="53"  x2="18.6"  y2="147" pathLength="1"/>
+            <line class="hex-line p3" x1="181.4" y1="147" x2="181.4" y2="53"  pathLength="1"/>
+        </svg>
+        <img class="hex-logo" src="/logo.png" alt="Daniel Boghossian logo">
+    </div>
+</div>
+<header>
+  <a class="brand" href="/">
+    <img class="brand-logo" src="/logo.png" alt="">
+    <h1>ALINA BIRTHDAY / SWEETSMAS SPOTIFY QUEUE</h1>
+  </a>
+  <nav>
+    <span class="nav-step active">Connect</span>
+    <span class="nav-step">Share</span>
+    <span class="nav-step">Queue</span>
+  </nav>
+</header>
+<main class="page">
+  <div class="reveal reveal-up">
+    <h2 class="section-title">MERRY SWEETSMAS!! QUEUE SOME MUSIC!!</h2>
+  </div>
+  <div id="err" class="notice" hidden>Spotify login didn't work. Try connecting again.</div>
+  <section class="panel reveal reveal-up delay-1">
+    <h2>Start a party</h2>
+    <div class="meta-bar">
+      <div class="meta-item"><span class="meta-label">1. Connect</span><span class="meta-value">Log in with your Spotify Premium account.</span></div>
+      <div class="meta-item"><span class="meta-label">2. Share</span><span class="meta-value">Put the QR code on a screen or print it.</span></div>
+      <div class="meta-item"><span class="meta-label">3. Queue</span><span class="meta-value">Guests scan, search and add songs. No sign-up.</span></div>
+    </div>
+    <div class="row">
+      <a class="btn solid" href="/login">Connect Spotify</a>
+    </div>
+    <p class="muted" style="margin:20px 0 0">Open Spotify on any device and start a song before guests join, so there is something playing to queue onto.</p>
+  </section>
 </main>
+<footer>
+  <div class="footer-nav"><a href="/">Home</a><a href="/login">Start a new party</a></div>
+  <p class="footer-copy">&copy; 2026 Daniel Boghossian</p>
+</footer>
+<script src="/app.js"></script>
 <script>if(new URLSearchParams(location.search).get('error'))document.getElementById('err').hidden=false;</script>
 </body></html>
