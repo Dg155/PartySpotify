@@ -19,7 +19,11 @@ if (!CLIENT_ID || !CLIENT_SECRET) {
 
 const app = express();
 app.use(express.json());
-app.use(express.static(path.join(__dirname, 'public')));
+// Only these files are served publicly (never serve __dirname itself: it contains .env)
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+['style.css', 'app.js', 'logo.png'].forEach(f =>
+  app.get('/' + f, (req, res) => res.sendFile(path.join(__dirname, f)))
+);
 
 const parties = new Map();     // partyId -> party
 const pendingStates = new Set();
@@ -106,8 +110,8 @@ app.get('/callback', async (req, res) => {
 });
 
 // ---- Pages ----
-app.get('/host/:id', (req, res) => res.sendFile(path.join(__dirname, 'public', 'host.html')));
-app.get('/join/:id', (req, res) => res.sendFile(path.join(__dirname, 'public', 'guest.html')));
+app.get('/host/:id', (req, res) => res.sendFile(path.join(__dirname, 'host.html')));
+app.get('/join/:id', (req, res) => res.sendFile(path.join(__dirname, 'guest.html')));
 
 // ---- API ----
 app.get('/api/party/:id/info', async (req, res) => {
